@@ -18,3 +18,6 @@ Route::resource('tasks', TaskController::class)
 
 Route::patch('/tasks/{id}/complete', [TaskController::class, 'complete'])
     ->name('tasks.complete');
+
+Route::resource('tasks', TaskController::class)
+    ->only(['index', 'store', 'edit', 'update']);

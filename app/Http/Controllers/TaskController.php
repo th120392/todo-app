@@ -7,6 +7,14 @@ use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
+    private array $rules = [
+        'name' => 'required|max:100',
+    ];
+
+    private array $messages = [
+        'name.required' => 'タスク名を入力してください。',
+        'name.max'      => 'タスク名は100文字以内で入力してください。',
+    ];
     /**
      * Display a listing of the resource.
      *
@@ -39,20 +47,7 @@ class TaskController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|max:100|unique:tasks,name',
-        ], [
-            'name.required' => 'タスク名を入力してください。',
-            'name.max'      => 'タスク名は100文字以内で入力してください。',
-            'name.unique'   => 'そのタスクはすでに登録されています。',
-        ]);
-
-        Task::create([
-            'name'   => $validated['name'],
-            'status' => false,
-        ]);
-
-        return redirect()->route('tasks.index');
+    $validated = $request->validate($this->rules, $this->messages);
     }
 
     /**
@@ -74,7 +69,9 @@ class TaskController extends Controller
      */
     public function edit($id)
     {
-        //
+        $task = Task::findOrFail($id);
+
+        return view('tasks.edit', compact('task'));
     }
 
     /**
@@ -86,7 +83,7 @@ class TaskController extends Controller
      */
     public function update(Request $request, $id)
     {
-        //
+    $validated = $request->validate($this->rules, $this->messages);
     }
 
     /**
