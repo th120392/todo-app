@@ -47,7 +47,14 @@ class TaskController extends Controller
      */
     public function store(Request $request)
     {
-    $validated = $request->validate($this->rules, $this->messages);
+        $validated = $request->validate($this->rules, $this->messages);
+
+        Task::create([
+            'name'   => $validated['name'],
+            'status' => false,
+        ]);
+
+        return redirect()->route('tasks.index');
     }
 
     /**
@@ -83,7 +90,13 @@ class TaskController extends Controller
      */
     public function update(Request $request, $id)
     {
-    $validated = $request->validate($this->rules, $this->messages);
+        $validated = $request->validate($this->rules, $this->messages);
+
+        $task = Task::findOrFail($id);
+        $task->name = $validated['name'];
+        $task->save();
+
+        return redirect()->route('tasks.index');
     }
 
     /**
@@ -94,7 +107,10 @@ class TaskController extends Controller
      */
     public function destroy($id)
     {
-        //
+        $task = Task::findOrFail($id);
+        $task->delete();
+
+        return redirect()->route('tasks.index');
     }
 
     public function complete($id)

@@ -30,7 +30,7 @@
                 <tr>
                     <td>{{ $task->name }}</td>
                     <td class="muted">{{ $task->created_at->format('Y/m/d H:i') }}</td>
-                    <td class="actions">
+                        <td class="actions">
                         <form action="{{ route('tasks.complete', $task->id) }}" method="post">
                             @csrf
                             @method('PATCH')
@@ -38,6 +38,14 @@
                         </form>
 
                         <a href="{{ route('tasks.edit', $task->id) }}" class="btn btn-accent btn-sm">編集</a>
+
+                        <form action="{{ route('tasks.destroy', $task->id) }}" method="post"
+                              onsubmit="return confirm('「{{ $task->name }}」を削除します。よろしいですか？');">
+
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn-danger btn-sm">削除</button>
+                        </form>
                     </td>
                 </tr>
             @endforeach
