@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\Task; 
-use Illuminate\Http\Request;
+use App\Http\Requests\TaskRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class TaskController extends Controller
 {
@@ -20,13 +24,17 @@ class TaskController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(): View
     {
-      $tasks = Task::where('status', false)
+        $tasks = Task::where('status', false)
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('tasks.index', compact('tasks'));
+        $doneTasks = Task::where('status', true)
+            ->orderBy('updated_at', 'desc')
+            ->get();
+
+        return view('tasks.index', compact('tasks', 'doneTasks'));
     }
 
     /**
@@ -45,16 +53,16 @@ class TaskController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function store(Request $request)
+    public function store(TaskRequest $request): RedirectResponse
     {
-        $validated = $request->validate($this->rules, $this->messages);
-
         Task::create([
-            'name'   => $validated['name'],
+            'name'   => $request->validated('name'),
             'status' => false,
         ]);
 
-        return redirect()->route('tasks.index');
+        return redirect()
+            ->route('tasks.index')
+            ->with('message', 'タスクを追加しました。');
     }
 
     /**
@@ -74,10 +82,8 @@ class TaskController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function edit($id)
+    public function edit(Task $task): View
     {
-        $task = Task::findOrFail($id);
-
         return view('tasks.edit', compact('task'));
     }
 
@@ -88,15 +94,14 @@ class TaskController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, $id)
+    public function update(TaskRequest $request, Task $task): RedirectResponse
     {
-        $validated = $request->validate($this->rules, $this->messages);
-
-        $task = Task::findOrFail($id);
-        $task->name = $validated['name'];
+        $task->name = $request->validated('name');
         $task->save();
 
-        return redirect()->route('tasks.index');
+        return redirect()
+            ->route('tasks.index')
+            ->with('message', 'タスクを更新しました。');
     }
 
     /**
@@ -105,20 +110,22 @@ class TaskController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
+    public function destroy(Task $task): RedirectResponse
     {
-        $task = Task::findOrFail($id);
         $task->delete();
 
-        return redirect()->route('tasks.index');
+        return redirect()
+            ->route('tasks.index')
+            ->with('message', 'タスクを削除しました。');
     }
 
-    public function complete($id)
+    public function complete(Task $task): RedirectResponse
     {
-        $task = Task::findOrFail($id);
         $task->status = true;
         $task->save();
 
-        return redirect()->route('tasks.index');
+        return redirect()
+            ->route('tasks.index')
+            ->with('message', 'タスクを完了にしました。');
     }
 }
