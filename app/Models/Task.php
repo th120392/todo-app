@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * tasks テーブルの 1 行を表すモデル。
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 class Task extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     /**
      * create() / update() でまとめて代入してよいカラム
@@ -34,6 +36,7 @@ class Task extends Model
     protected $fillable = [
         'name',
         'status',
+        'due_date',
     ];
 
     /**
@@ -43,5 +46,11 @@ class Task extends Model
      */
     protected $casts = [
         'status' => 'boolean',
+        'due_date' => 'date',
     ];
+
+    public function category()
+{
+    return $this->belongsTo(Category::class);
+}
 }

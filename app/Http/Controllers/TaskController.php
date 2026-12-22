@@ -4,59 +4,51 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Task; 
+use App\Models\Task;
 use App\Http\Requests\TaskRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Illuminate\Http\Request;
+use App\Models\Category;
 
 class TaskController extends Controller
 {
-    private array $rules = [
-        'name' => 'required|max:100',
-    ];
-
-    private array $messages = [
-        'name.required' => 'タスク名を入力してください。',
-        'name.max'      => 'タスク名は100文字以内で入力してください。',
-    ];
     /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
+     * タスク一覧
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $tasks = Task::where('status', false)
+        $query = Task::with('category')->where('status', false);
+
+        if ($request->filled('keyword')) {
+            $query->where(
+                'name',
+                'like',
+                '%' . $request->input('keyword') . '%'
+            );
+        }
+
+        $tasks = $query
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
-        $doneTasks = Task::where('status', true)
-            ->orderBy('updated_at', 'desc')
-            ->get();
-
-        return view('tasks.index', compact('tasks', 'doneTasks'));
+        $doneTasks = Task::with('category')
+    ->where('status', true)
+    ->orderBy('updated_at', 'desc')
+    ->get();
+     
+        $categories = Category::all();
+       return view('tasks.index', compact('tasks', 'doneTasks', 'categories'));
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
+     * タスク追加
      */
     public function store(TaskRequest $request): RedirectResponse
     {
         Task::create([
-            'name'   => $request->validated('name'),
+            'name' => $request->validated('name'),
             'status' => false,
         ]);
 
@@ -66,49 +58,27 @@ class TaskController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * タスク編集画面
      */
     public function edit(Task $task): View
-    {
-        return view('tasks.edit', compact('task'));
-    }
+{
+    $categories = Category::all();
 
+    return view('tasks.edit', compact('task', 'categories'));
+}
     /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * タスク更新
      */
     public function update(TaskRequest $request, Task $task): RedirectResponse
-    {
-        $task->name = $request->validated('name');
-        $task->save();
+{
+    $task->name = $request->validated('name');
+    $task->category_id = $request->validated('category_id');
+    $task->save();
 
-        return redirect()
-            ->route('tasks.index')
-            ->with('message', 'タスクを更新しました。');
-    }
-
+    return redirect()->route('tasks.index')->with('message', 'タスクを更新しました。');
+}
     /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
+     * タスクをゴミ箱に移動
      */
     public function destroy(Task $task): RedirectResponse
     {
@@ -116,9 +86,12 @@ class TaskController extends Controller
 
         return redirect()
             ->route('tasks.index')
-            ->with('message', 'タスクを削除しました。');
+            ->with('message', 'タスクをゴミ箱に移動しました。');
     }
 
+    /**
+     * タスク完了
+     */
     public function complete(Task $task): RedirectResponse
     {
         $task->status = true;
@@ -127,5 +100,43 @@ class TaskController extends Controller
         return redirect()
             ->route('tasks.index')
             ->with('message', 'タスクを完了にしました。');
+    }
+
+    /**
+     * ゴミ箱一覧
+     */
+    public function trash(): View
+    {
+        $tasks = Task::onlyTrashed()
+            ->orderBy('deleted_at', 'desc')
+            ->get();
+
+        return view('tasks.trash', compact('tasks'));
+    }
+
+    /**
+     * タスクを復元
+     */
+    public function restore(string $task): RedirectResponse
+    {
+        $task = Task::onlyTrashed()->findOrFail($task);
+        $task->restore();
+
+        return redirect()
+            ->route('tasks.trash')
+            ->with('message', 'タスクを復元しました。');
+    }
+
+    /**
+     * タスクを完全削除
+     */
+    public function forceDelete(string $task): RedirectResponse
+    {
+        $task = Task::onlyTrashed()->findOrFail($task);
+        $task->forceDelete();
+
+        return redirect()
+            ->route('tasks.trash')
+            ->with('message', 'タスクを完全に削除しました。');
     }
 }

@@ -22,22 +22,13 @@ class TaskRequest extends FormRequest
      * @return array<string, string>
      */
     public function rules(): array
-    {
-        return [
-            'name' => 'required|max:100',
-        ];
-    }
+{
+    return [
+        'name' => 'required|max:100',
+        'due_date' => 'nullable|date',
+        'category_id' => 'nullable|exists:categories,id',
+    ];
+}
 
-    /**
-     * エラーメッセージ
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'name.required' => 'タスク名を入力してください。',
-            'name.max'      => 'タスク名は100文字以内で入力してください。',
-        ];
-    }
+
 }
